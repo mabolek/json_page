@@ -1,0 +1,11 @@
+page.20 = COA_INT
+page.20.10 = FLUIDTEMPLATE
+page.20.10 {
+  template = TEXT
+  template.value = {record -> f:render.text(field: 'title')}
+  dataProcessing.10 = record-transformation
+  dataProcessing.10 {
+    as = record
+    table = pages
+  }
+}

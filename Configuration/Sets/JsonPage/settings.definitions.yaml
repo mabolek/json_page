@@ -1,0 +1,29 @@
+categories:
+  jsonPage:
+    label: JSON Page
+
+settings:
+  jsonPage.typeNum:
+    label: Page type number of the data
+    description: Value of the "type" parameter that returns the rendered records
+    category: jsonPage
+    type: int
+    default: 1766580
+  jsonPage.schemaTypeNum:
+    label: Page type number of the schema
+    description: Value of the "type" parameter that returns the JSON Schema
+    category: jsonPage
+    type: int
+    default: 1766581
+  jsonPage.alternateLink:
+    label: Link to the data
+    description: Add a link to the JSON to the HTML head of all pages, so that it can be discovered
+    category: jsonPage
+    type: bool
+    default: true
+  jsonPage.cache:
+    label: Cache the JSON
+    description: Store the JSON in the TYPO3 page cache. If disabled, the page is rendered for every request.
+    category: jsonPage
+    type: bool
+    default: true

@@ -1,0 +1,37 @@
+{
+	"name": "mabolek/json-page",
+	"type": "typo3-cms-extension",
+	"description": "Page types that return the records rendered on a page as JSON, with structure and JSON Schema",
+	"license": "GPL-2.0-or-later",
+	"require": {
+		"php": "^8.2",
+		"typo3/cms-backend": "^14.3.10",
+		"typo3/cms-core": "^14.3.10",
+		"typo3/cms-extbase": "^14.3.10",
+		"typo3/cms-fluid": "^14.3.10",
+		"typo3/cms-frontend": "^14.3.10"
+	},
+	"require-dev": {
+		"typo3/cms-fluid-styled-content": "^14.3.10",
+		"typo3/testing-framework": "^9.7"
+	},
+	"autoload": {
+		"psr-4": {
+			"Mabolek\\JsonPage\\": "Classes/"
+		}
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"Mabolek\\JsonPage\\Tests\\": "Tests/"
+		}
+	},
+	"extra": {
+		"typo3/cms": {
+			"extension-key": "json_page",
+			"version": "0.5.0",
+			"Package": {
+				"providesPackages": {}
+			}
+		}
+	}
+}

@@ -1,0 +1,13 @@
+"pages"
+,"uid","pid","title","slug","sys_language_uid","l10n_parent","l10n_source","fe_group"
+,1,0,"Root","/",0,0,0,""
+,2,1,"Storage","/storage",0,0,0,""
+,3,1,"Members","/members",0,0,0,"-2"
+,10,0,"Rot","/",1,1,1,""
+"tt_content"
+,"uid","pid","CType","header","bodytext","sys_language_uid","l18n_parent","colPos","hidden","records","sorting"
+,1,1,"text","A <b> & ""B"" æøå","<p>Body / one</p>",0,0,0,0,"",1
+,2,1,"text","Hidden","<p>Hidden</p>",0,0,0,1,"",2
+,3,2,"text","Other page","<p>Shared</p>",0,0,0,0,"",3
+,4,1,"text","Übersetzt","<p>Deutsch</p>",1,1,0,0,"",4
+,5,1,"shortcut","","",0,0,1,0,"tt_content_3",5

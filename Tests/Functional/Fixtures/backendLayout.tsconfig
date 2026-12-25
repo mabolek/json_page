@@ -1,0 +1,34 @@
+mod.web_layout.BackendLayouts.Default {
+  title = Two columns
+  config.backend_layout {
+    colCount = 3
+    rowCount = 3
+    rows {
+      1.columns {
+        1 {
+          name = Sidebar
+          colPos = 1
+          identifier = sidebar
+          slideMode = slide
+          rowspan = 2
+        }
+        2 {
+          name = Stage
+          colPos = 3
+          identifier = stage
+          colspan = 2
+        }
+      }
+      2.columns {
+        1 {
+          name = Placeholder
+        }
+        2 {
+          name = LLL:EXT:frontend/Resources/Private/Language/locallang_ttc.xlf:colPos.I.1
+          colPos = 0
+          identifier = main
+        }
+      }
+    }
+  }
+}
