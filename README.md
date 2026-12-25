@@ -2,7 +2,7 @@
 
 Returns the records rendered on a TYPO3 v14 page as JSON, together with the page layout, how the records are nested on the page, and a JSON Schema.
 
-Requesting the page type renders the normal page (type 0) internally. While it renders, event listeners collect the fields rendered with `f:render.text`, and which records are rendered inside each other.
+Requesting the page type renders the normal page (type 0) internally. While it renders, the extension collects the fields rendered with `f:render.text`, the files rendered with `f:image`, `f:uri.image`, and `f:media`, and which records are rendered inside each other.
 
 ## Installation
 
@@ -86,7 +86,44 @@ Records are grouped by table, with the UID as key. They only contain fields that
 - `_type` is the record type, such as the `CType` of a content element, for tables that have types. It is also available as `type` in the structure.
 - Values are raw database values, not the rendered HTML.
 - The UID is the row that holds the values. On a translated page, this is the UID of the translation.
-- Rendered fields with an empty value are included.
+- Rendered text fields with an empty value are included.
+
+### Files
+
+Images and other files are records in `sys_file`. Content elements usually use them through a file reference, which is a record in `sys_file_reference`:
+
+```json
+"tt_content": {
+    "5": {"uid": 5, "_type": "textpic", "header": "News", "image": [11]}
+},
+"sys_file_reference": {
+    "11": {
+        "uid": 11,
+        "uid_local": 1,
+        "alternative": "A mountain",
+        "_variants": [
+            {
+                "url": "/fileadmin/_processed_/6/9/csm_mountain_248f82d324.webp",
+                "mimeType": "image/webp",
+                "width": 960,
+                "height": 640,
+                "cropVariant": "xl"
+            }
+        ]
+    }
+},
+"sys_file": {
+    "1": {"uid": 1, "_type": "2", "name": "mountain.png", "mime_type": "image/png"}
+}
+```
+
+- The field of the record, such as `image`, holds the UIDs of the file references that are rendered.
+- `uid_local` is the UID of the file in `sys_file`.
+- `_variants` are the files as used on the page, for example cropped and resized. Files that TYPO3 does not process, such as videos, have a single variant.
+- `alternative` and `title` are only included if they are part of the rendered image tag.
+- `cropVariant` is only included if the editor has cropped the image.
+- Files that are rendered without a file reference, for example by their path, have `_variants` in `sys_file`.
+- `_original` in `sys_file` is the original file. It is only included if `jsonPage.includeOriginalFiles` is enabled, because it can show parts of the image that an editor has cropped away. If the page uses the original file as it is, it is always part of `_variants`.
 
 ### Layout
 
@@ -131,6 +168,7 @@ routeEnhancers:
 | --- | --- | --- |
 | `jsonPage.typeNum` | `1766580` | Page type number of the data |
 | `jsonPage.schemaTypeNum` | `1766581` | Page type number of the schema |
+| `jsonPage.includeOriginalFiles` | `false` | Include the original files, not only the variants used on the page |
 | `jsonPage.alternateLink` | `true` | Link to the JSON in the HTML head |
 | `jsonPage.cache` | `true` | Store the JSON in the page cache |
 
@@ -144,12 +182,12 @@ They are not cached if:
 
 - `jsonPage.cache` is disabled
 - the page itself is not cacheable, for example because of `config.no_cache = 1`
-- a field is rendered inside a `USER_INT` or `COA_INT` object, because its value can differ between visitors
+- a field or file is rendered inside a `USER_INT` or `COA_INT` object, because its value can differ between visitors
 
 ## Limitations
 
 - The JSON has the same access restrictions as the page. Anyone who can open the page can read the raw values of its rendered fields.
-- Only `f:render.text` is covered. Output such as `{record.header}` or `f:format.html` is not collected.
+- Only `f:render.text`, `f:image`, `f:uri.image`, and `f:media` are covered. Output such as `{record.header}` or `f:format.html`, files rendered with TypoScript, and files rendered by ViewHelpers of other extensions are not collected.
 - Fluid views that are created without a request are not collected.
 - A listener that calls `setRenderedText()` stops the event. Register it with `after: 'json-page/collect-rendered-field'`.
 - Nesting is known for records rendered by TYPO3: `f:render.record`, `f:render.contentArea`, `f:cObject`, `CONTENT`, and `RECORDS`. Records that a template loops over by itself, such as Extbase models in a plugin, are all listed directly inside the surrounding record.

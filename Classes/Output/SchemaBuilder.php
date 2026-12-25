@@ -37,16 +37,24 @@ final readonly class SchemaBuilder
             $fields[$table][$field->name]['isRichText'] = $fields[$table][$field->name]['isRichText'] && $field->isRichText;
         }
 
+        $files = $this->collectFileProperties($collection);
+
         $recordType = ['description' => 'Record type, such as the type of a content element', 'type' => 'string'];
         $tables = [];
         $definitions = [];
-        foreach ($fields as $table => $tableFields) {
+        foreach (array_keys($fields + $files) as $table) {
+            $tableFields = $fields[$table] ?? [];
             $properties = ['uid' => ['type' => 'integer'], '_type' => $recordType];
             foreach ($tableFields as $name => $field) {
                 $properties[$name] = $this->withTitle($languageService->sL($field['label']), ['type' => 'string']);
                 if ($field['isRichText']) {
                     $properties[$name]['contentMediaType'] = 'text/html';
                 }
+            }
+            foreach ($files[$table] ?? [] as $name => $property) {
+                // Computed properties have no label
+                $label = $this->getFieldLabel($table, $name);
+                $properties[$name] ??= $this->withTitle($languageService->sL($label), $property);
             }
 
             $title = $this->tcaSchemaFactory->get($table)->getTitle($languageService->sL(...));
@@ -97,6 +105,21 @@ final readonly class SchemaBuilder
         ];
 
         $positiveInteger = ['type' => 'integer', 'minimum' => 1];
+        if ($files !== []) {
+            $definitions['fileVariant'] = [
+                'description' => 'A file that can be downloaded',
+                'type' => 'object',
+                'properties' => [
+                    'url' => ['type' => 'string', 'format' => 'uri-reference'],
+                    'mimeType' => ['type' => 'string'],
+                    'width' => $positiveInteger,
+                    'height' => $positiveInteger,
+                    'cropVariant' => ['description' => 'Name of the crop variant, if the editor has cropped the image', 'type' => 'string'],
+                ],
+                'required' => ['url', 'mimeType'],
+                'additionalProperties' => false,
+            ];
+        }
         $definitions['layout'] = [
             'type' => 'object',
             'properties' => [
@@ -176,6 +199,52 @@ final readonly class SchemaBuilder
             'additionalProperties' => false,
             '$defs' => $definitions,
         ];
+    }
+
+    /**
+     * @return array<string, array<string, array<string, mixed>>> JSON Schema by table and property
+     */
+    private function collectFileProperties(RenderedFieldCollection $collection): array
+    {
+        $variants = [
+            'description' => 'The file as used on the page, for example cropped and resized',
+            'type' => 'array',
+            'items' => ['$ref' => '#/$defs/fileVariant'],
+        ];
+        $properties = [];
+        foreach ($collection->getFiles() as $file) {
+            $properties['sys_file']['name'] = ['type' => 'string'];
+            $properties['sys_file']['mime_type'] = ['type' => 'string'];
+            $properties['sys_file']['_original'] = [
+                'description' => 'The original file. Only included if enabled in the site settings.',
+                '$ref' => '#/$defs/fileVariant',
+            ];
+            if ($file->reference === null) {
+                $properties['sys_file']['_variants'] = $variants;
+                continue;
+            }
+            $properties['sys_file_reference']['uid_local'] = ['description' => 'UID in sys_file', 'type' => 'integer'];
+            foreach (array_keys($file->referenceFields) as $name) {
+                $properties['sys_file_reference'][$name] = ['type' => 'string'];
+            }
+            $properties['sys_file_reference']['_variants'] = $variants;
+            if ($file->owner !== null) {
+                $properties[$file->owner->table][$file->ownerField] = [
+                    'description' => 'UIDs in sys_file_reference',
+                    'type' => 'array',
+                    'items' => ['type' => 'integer'],
+                ];
+            }
+        }
+        return $properties;
+    }
+
+    private function getFieldLabel(string $table, string $field): string
+    {
+        if (!$this->tcaSchemaFactory->has($table) || !$this->tcaSchemaFactory->get($table)->hasField($field)) {
+            return '';
+        }
+        return $this->tcaSchemaFactory->get($table)->getField($field)->getLabel();
     }
 
     /**

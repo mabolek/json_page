@@ -49,13 +49,20 @@ final readonly class RecordReference
     public static function fromRow(string $table, array $row, ?string $type = null): self
     {
         $baseUid = (int)($row['uid'] ?? 0);
-        $uid = (int)($row['_LOCALIZED_UID'] ?? $row['_ORIG_uid'] ?? $baseUid);
+        // Rows of the Record API hold the same information in "_computed"
+        $computed = is_array($row['_computed'] ?? null) ? $row['_computed'] : [];
+        $uid = (int)($computed['localizedUid'] ?? $row['_LOCALIZED_UID'] ?? $computed['versionedUid'] ?? $row['_ORIG_uid'] ?? $baseUid);
         return new self($table, $baseUid, $uid, $type, self::integerOrNull($row, 'pid'), self::integerOrNull($row, 'colPos'));
     }
 
     public function getKey(): string
     {
-        return $this->table . ':' . $this->baseUid;
+        return $this->table . ':' . $this->uid;
+    }
+
+    public function matches(string $table, int $uid): bool
+    {
+        return $this->table === $table && ($this->uid === $uid || $this->baseUid === $uid);
     }
 
     /**

@@ -56,6 +56,7 @@ final readonly class JsonPageController
             $this->createPageMetadata($request, $collection),
             $layout,
             (string)$schemaUri,
+            (bool)($configuration['includeOriginalFiles'] ?? false),
         ));
     }
 
@@ -130,7 +131,7 @@ final readonly class JsonPageController
 
         $cacheInstruction = $request->getAttribute('frontend.cache.instruction');
         if ($collection->hasUncachedFields()) {
-            $cacheInstruction->disableCache('EXT:json_page: The page renders fields in USER_INT or COA_INT objects.');
+            $cacheInstruction->disableCache('EXT:json_page: The page renders fields or files in USER_INT or COA_INT objects.');
         }
         // The first reason is our own. Any other means that the page is not cacheable.
         if (count($pageCacheInstruction->getDisabledCacheReasons()) > 1) {

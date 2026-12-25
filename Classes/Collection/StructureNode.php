@@ -24,6 +24,8 @@ final class StructureNode
      */
     private ?array $contentArea = null;
 
+    private bool $isFile = false;
+
     public function __construct(
         public readonly RecordReference $record,
     ) {}
@@ -39,6 +41,14 @@ final class StructureNode
     public function getFields(): array
     {
         return array_map(strval(...), array_keys($this->fields));
+    }
+
+    /**
+     * Files are part of the output, even if none of their fields are rendered.
+     */
+    public function markAsFile(): void
+    {
+        $this->isFile = true;
     }
 
     /**
@@ -83,7 +93,7 @@ final class StructureNode
      */
     public function hasContent(): bool
     {
-        if ($this->fields !== []) {
+        if ($this->isFile || $this->fields !== []) {
             return true;
         }
         foreach ($this->children as $child) {

@@ -1,0 +1,10 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<h2>{record -> f:render.text(field: 'header')}</h2>
+<f:for each="{record.image}" as="image">
+    <picture>
+        <source srcset="{f:uri.image(image: image, width: '960c', height: '640c', cropVariant: 'xl', fileExtension: 'webp')}" media="(min-width: 1440px)" />
+        <source srcset="{f:uri.image(image: image, width: '720c', height: '640c', cropVariant: 'lg', fileExtension: 'webp')}" media="(min-width: 1280px)" />
+        <f:image image="{image}" width="479c" height="270c" />
+    </picture>
+</f:for>
+</html>

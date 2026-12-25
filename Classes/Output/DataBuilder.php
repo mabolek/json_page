@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Mabolek\JsonPage\Output;
 
+use Mabolek\JsonPage\Collection\FileVariant;
+use Mabolek\JsonPage\Collection\RecordReference;
 use Mabolek\JsonPage\Collection\RenderedFieldCollection;
 use Mabolek\JsonPage\Collection\StructureNode;
 use Mabolek\JsonPage\Layout\Layout;
@@ -15,18 +17,22 @@ use Mabolek\JsonPage\Layout\Layout;
 final readonly class DataBuilder
 {
     /**
+     * @param bool $includeOriginalFiles Whether to include the URLs of the original files, not only of the rendered variants
      * @return array<string, mixed>
      */
-    public function build(RenderedFieldCollection $collection, PageMetadata $page, ?Layout $layout, string $schemaUri): array
-    {
+    public function build(
+        RenderedFieldCollection $collection,
+        PageMetadata $page,
+        ?Layout $layout,
+        string $schemaUri,
+        bool $includeOriginalFiles = false,
+    ): array {
         $tables = [];
         foreach ($collection->getFields() as $field) {
-            $record = $field->record;
-            // The underscore avoids conflicts with fields that are named "type"
-            $tables[$record->table][$record->uid] ??= ['uid' => $record->uid]
-                + ($record->type !== null ? ['_type' => $record->type] : []);
-            $tables[$record->table][$record->uid][$field->name] ??= $field->value;
+            $this->addRecord($tables, $field->record);
+            $tables[$field->record->table][$field->record->uid][$field->name] ??= $field->value;
         }
+        $this->addFiles($tables, $collection, $includeOriginalFiles);
 
         $structure = $this->buildNodes($collection->getStructure()->getRootNodes(), null, $layout);
 
@@ -46,6 +52,69 @@ final readonly class DataBuilder
         }
         $data['structure'] = $structure;
         return $data;
+    }
+
+    /**
+     * @param array<string, array<int, array<string, mixed>>> $tables
+     */
+    private function addRecord(array &$tables, RecordReference $record): void
+    {
+        // The underscore avoids conflicts with fields that are named "type"
+        $tables[$record->table][$record->uid] ??= ['uid' => $record->uid]
+            + ($record->type !== null ? ['_type' => $record->type] : []);
+    }
+
+    /**
+     * Files are records in sys_file. Usually, other records use them through a file reference.
+     *
+     * @param array<string, array<int, array<string, mixed>>> $tables
+     */
+    private function addFiles(array &$tables, RenderedFieldCollection $collection, bool $includeOriginalFiles): void
+    {
+        foreach ($collection->getFiles() as $file) {
+            $reference = $file->reference;
+            if ($file->owner !== null && $reference !== null) {
+                $this->addRecord($tables, $file->owner);
+                $references = $tables[$file->owner->table][$file->owner->uid][$file->ownerField] ?? [];
+                if (is_array($references) && !in_array($reference->uid, $references, true)) {
+                    $references[] = $reference->uid;
+                    $tables[$file->owner->table][$file->owner->uid][$file->ownerField] = $references;
+                }
+            }
+            if ($reference !== null) {
+                $this->addRecord($tables, $reference);
+                $tables[$reference->table][$reference->uid] += ['uid_local' => $file->file->uid] + $file->referenceFields;
+            }
+
+            $this->addRecord($tables, $file->file);
+            $tables[$file->file->table][$file->file->uid] += ['name' => $file->name, 'mime_type' => $file->mimeType];
+            if ($includeOriginalFiles && $file->original !== null) {
+                $tables[$file->file->table][$file->file->uid]['_original'] = $this->buildVariant($file->original);
+            }
+
+            $record = $reference ?? $file->file;
+            $variants = $tables[$record->table][$record->uid]['_variants'] ?? [];
+            foreach ($file->variants as $variant) {
+                if (!in_array($variant->url, array_column($variants, 'url'), true)) {
+                    $variants[] = $this->buildVariant($variant);
+                }
+            }
+            $tables[$record->table][$record->uid]['_variants'] = $variants;
+        }
+    }
+
+    /**
+     * @return array<string, string|int>
+     */
+    private function buildVariant(FileVariant $variant): array
+    {
+        return array_filter([
+            'url' => $variant->url,
+            'mimeType' => $variant->mimeType,
+            'width' => $variant->width,
+            'height' => $variant->height,
+            'cropVariant' => $variant->cropVariant,
+        ], static fn(string|int|null $value): bool => $value !== null);
     }
 
     /**

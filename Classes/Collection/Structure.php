@@ -67,6 +67,29 @@ final class Structure
         $this->nodeInside($contextNode, $field->record)->addField($field->name);
     }
 
+    /**
+     * Adds a file inside the record that it belongs to.
+     *
+     * @return RecordReference|null The owner, as it is known in the structure
+     */
+    public function addFile(RenderedFile $file, ?ContentObjectRenderer $context): ?RecordReference
+    {
+        $node = $this->findNode($context);
+        $owner = null;
+        if ($file->owner !== null) {
+            $node = $this->findOwner($node, $file->owner) ?? $this->nodeInside($node, $file->owner);
+            $node->addField($file->ownerField);
+            $owner = $node->record;
+        }
+
+        $fileNode = $this->nodeInside($node, $file->reference ?? $file->file);
+        $fileNode->markAsFile();
+        foreach (array_keys($file->referenceFields) as $field) {
+            $fileNode->addField($field);
+        }
+        return $owner;
+    }
+
     public function addContentArea(ContentArea $contentArea, ?ContentObjectRenderer $context): void
     {
         $contextNode = $this->findNode($context);
@@ -100,8 +123,23 @@ final class Structure
             return null;
         }
         return $this->currentNodes[$contentObjectRenderer]
-            ?? $this->latestNodes[$contentObjectRenderer->currentRecord]
+            ?? $this->latestNodes[RecordReference::fromRow($contentObjectRenderer->getCurrentTable(), $contentObjectRenderer->data)->getKey()]
             ?? null;
+    }
+
+    /**
+     * File references only know one UID of their owner, while the structure also knows its
+     * type and the UID of the default language.
+     */
+    private function findOwner(?StructureNode $contextNode, RecordReference $owner): ?StructureNode
+    {
+        $candidates = $contextNode !== null ? [$contextNode, ...$contextNode->getChildren()] : $this->getRootNodes();
+        foreach ($candidates as $node) {
+            if ($node->record->matches($owner->table, $owner->uid)) {
+                return $node;
+            }
+        }
+        return null;
     }
 
     private function nodeInside(?StructureNode $parentNode, RecordReference $record): StructureNode

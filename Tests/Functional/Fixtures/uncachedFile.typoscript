@@ -1,0 +1,7 @@
+page.10 >
+page.10 = COA_INT
+page.10.10 = FLUIDTEMPLATE
+page.10.10 {
+  template = TEXT
+  template.value = <f:image src="11" treatIdAsReference="1" width="100" />
+}

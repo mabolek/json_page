@@ -1,0 +1,16 @@
+page.10 >
+page.10 = FLUIDTEMPLATE
+page.10 {
+  template = TEXT
+  template.value (
+    <f:image src="fileadmin/hero.png" width="100" />
+    <f:image src="EXT:frontend/Resources/Public/Icons/Extension.svg" />
+    <f:image src="21" treatIdAsReference="1" width="200" alt="From the template" />
+    <f:media file="{files.0}" />
+  )
+  dataProcessing.10 = files
+  dataProcessing.10 {
+    references = 22
+    as = files
+  }
+}

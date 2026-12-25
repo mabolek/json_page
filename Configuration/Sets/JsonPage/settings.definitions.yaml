@@ -15,6 +15,12 @@ settings:
     category: jsonPage
     type: int
     default: 1766581
+  jsonPage.includeOriginalFiles:
+    label: Include original files
+    description: Add the URLs of the original files, not only of the cropped and resized images that are used on the page
+    category: jsonPage
+    type: bool
+    default: false
   jsonPage.alternateLink:
     label: Link to the data
     description: Add a link to the JSON to the HTML head of all pages, so that it can be discovered

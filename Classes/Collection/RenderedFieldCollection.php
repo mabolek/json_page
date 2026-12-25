@@ -9,9 +9,9 @@ use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 use TYPO3\CMS\Frontend\Page\PageParts;
 
 /**
- * Collects the fields rendered during one page request.
+ * Collects the fields and files rendered during one page request.
  *
- * The collection travels as a request attribute, so there is no global state: Fields
+ * The collection travels as a request attribute, so there is no global state: They
  * are only collected for requests that carry a collection.
  */
 final class RenderedFieldCollection
@@ -22,6 +22,11 @@ final class RenderedFieldCollection
      * @var list<RenderedField>
      */
     private array $fields = [];
+
+    /**
+     * @var list<RenderedFile>
+     */
+    private array $files = [];
 
     private readonly Structure $structure;
 
@@ -38,14 +43,16 @@ final class RenderedFieldCollection
 
     public function add(RenderedField $field, ?ContentObjectRenderer $context): void
     {
-        // The cache data collector is set when all cacheable content is done. Anything
-        // rendered later comes from USER_INT or COA_INT objects.
-        if ($this->cacheDataCollector !== null) {
-            $this->hasUncachedFields = true;
-        }
-
+        $this->detectUncachedContent();
         $this->fields[] = $field;
         $this->structure->addField($field, $context);
+    }
+
+    public function addFile(RenderedFile $file, ?ContentObjectRenderer $context): void
+    {
+        $this->detectUncachedContent();
+        $owner = $this->structure->addFile($file, $context);
+        $this->files[] = $owner !== null ? $file->withOwner($owner) : $file;
     }
 
     /**
@@ -54,6 +61,14 @@ final class RenderedFieldCollection
     public function getFields(): array
     {
         return $this->fields;
+    }
+
+    /**
+     * @return list<RenderedFile>
+     */
+    public function getFiles(): array
+    {
+        return $this->files;
     }
 
     public function getStructure(): Structure
@@ -86,5 +101,16 @@ final class RenderedFieldCollection
     public function hasUncachedFields(): bool
     {
         return $this->hasUncachedFields;
+    }
+
+    /**
+     * The cache data collector is set when all cacheable content is done. Anything
+     * rendered later comes from USER_INT or COA_INT objects.
+     */
+    private function detectUncachedContent(): void
+    {
+        if ($this->cacheDataCollector !== null) {
+            $this->hasUncachedFields = true;
+        }
     }
 }

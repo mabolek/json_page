@@ -1,0 +1,29 @@
+@import "EXT:json_page/Tests/Functional/Fixtures/pageview.typoscript"
+
+tt_content.image >
+tt_content.image = FLUIDTEMPLATE
+tt_content.image {
+  file = EXT:json_page/Tests/Functional/Fixtures/Templates/Content/Images.fluid.html
+  dataProcessing.10 = record-transformation
+}
+
+# Does not render the image field
+tt_content.textpic >
+tt_content.textpic < tt_content.image
+tt_content.textpic.file = EXT:json_page/Tests/Functional/Fixtures/Templates/Content/Header.fluid.html
+
+# Renders the media field of another record
+tt_content.header >
+tt_content.header < tt_content.image
+tt_content.header {
+  file = EXT:json_page/Tests/Functional/Fixtures/Templates/Content/PageTeaser.fluid.html
+  dataProcessing.20 = database-query
+  dataProcessing.20 {
+    table = pages
+    pidInList = 1
+    uidInList = 2
+    as = pages
+    dataProcessing.10 = record-transformation
+    dataProcessing.10.table = pages
+  }
+}

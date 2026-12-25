@@ -21,6 +21,7 @@ jsonPage {
   10 {
     userFunc = Mabolek\JsonPage\UserFunction\JsonPageController->data
     schemaTypeNum = {$jsonPage.schemaTypeNum}
+    includeOriginalFiles = {$jsonPage.includeOriginalFiles}
   }
 }
 

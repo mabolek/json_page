@@ -48,6 +48,18 @@ final class JsonPageTest extends AbstractJsonPageTestCase
     }
 
     #[Test]
+    public function structureOfContentAreasUsesUidOfTranslation(): void
+    {
+        $this->setUpTypoScript(self::PAGEVIEW);
+        $data = $this->decode($this->request('https://example.com/de/?type=1766580'));
+        $nodes = array_column($data['structure'][0]['children'], null, 'uid');
+        self::assertArrayHasKey(4, $nodes);
+        self::assertArrayNotHasKey(1, $nodes);
+        self::assertSame(['header', 'subheader', 'bodytext'], $nodes[4]['fields']);
+        self::assertSame('main', $nodes[4]['contentArea']['identifier']);
+    }
+
+    #[Test]
     public function structureShowsNestingAndContentAreas(): void
     {
         $this->setUpTypoScript(self::PAGEVIEW);

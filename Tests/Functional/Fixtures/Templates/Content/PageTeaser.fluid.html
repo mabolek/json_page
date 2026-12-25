@@ -1,0 +1,9 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<h2>{record -> f:render.text(field: 'header')}</h2>
+<f:for each="{pages}" as="page">
+    <f:for each="{page.record.media}" as="image">
+        <f:image image="{image}" width="300" />
+    </f:for>
+    <h3>{page.record -> f:render.text(field: 'title')}</h3>
+</f:for>
+</html>
